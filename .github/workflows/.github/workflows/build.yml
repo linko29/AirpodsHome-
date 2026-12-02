@@ -1,0 +1,29 @@
+name: AirPods Home - build iOS
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source
+        run: unzip -q AirPodsHome-v0.1.zip -d source
+      - name: Test and build
+        working-directory: source/AirPodsHome-v0.1
+        run: |
+          xcodebuild -version
+          swiftc AirPodsHome/Protocol.swift Tests/main.swift -o /tmp/airpods-codec-tests
+          /tmp/airpods-codec-tests
+          xcodebuild -project AirPodsHome.xcodeproj -scheme AirPodsHome -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned IPA
+        run: |
+          mkdir Payload
+          cp -R source/AirPodsHome-v0.1/build/Build/Products/Debug-iphoneos/AirPodsHome.app Payload/
+          zip -qry AirPodsHome-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AirPodsHome-unsigned
+          path: AirPodsHome-unsigned.ipa
+          retention-days: 7
